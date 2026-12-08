@@ -11,5 +11,6 @@ The schema initializer at `database/init/001_schema.sql` creates the starter tab
 | `transaction_review_flags` | Rule names attached to events that require analyst review. |
 
 Amounts use `NUMERIC` and event times use `TIMESTAMPTZ`. API ingestion currently writes only
-to `raw_transactions`; moving dimension loading and standardized/aggregate writes into a
-repeatable Spark-to-PostgreSQL job is planned. Raw data is retained for replay and auditability.
+to `raw_transactions`, retaining both queryable JSON and the original request text. Moving
+dimension loading and standardized/aggregate writes into a repeatable Spark-to-PostgreSQL job is
+planned. Raw data is retained for replay and auditability.

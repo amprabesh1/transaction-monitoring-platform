@@ -1,11 +1,10 @@
 from psycopg import connect
-from psycopg.types.json import Jsonb
 
 from config.settings import settings
 from ingestion.schemas import TransactionIn
 
 
-def save_raw_transaction(transaction: TransactionIn) -> bool:
+def save_raw_transaction(transaction: TransactionIn, raw_payload: str) -> bool:
     """Persist the validated request and return false for an existing ID."""
     with connect(
         host=settings.database_host,
@@ -16,11 +15,11 @@ def save_raw_transaction(transaction: TransactionIn) -> bool:
     ) as connection:
         row = connection.execute(
             """
-            INSERT INTO raw_transactions (transaction_id, payload)
-            VALUES (%s, %s)
+            INSERT INTO raw_transactions (transaction_id, payload, payload_text)
+            VALUES (%s, %s::jsonb, %s)
             ON CONFLICT (transaction_id) DO NOTHING
             RETURNING transaction_id
             """,
-            (transaction.transaction_id, Jsonb(transaction.model_dump(mode="json"))),
+            (transaction.transaction_id, raw_payload, raw_payload),
         ).fetchone()
     return row is not None

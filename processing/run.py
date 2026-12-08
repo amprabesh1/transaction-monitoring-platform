@@ -10,7 +10,7 @@ def main() -> None:
     source_path = os.getenv("TRANSACTIONS_PATH", "data/samples/transactions.csv")
     output_path = os.getenv("AGGREGATES_PATH", "data/processed/daily_transactions")
 
-    transactions = spark.read.option("header", True).option("inferSchema", True).csv(source_path)
+    transactions = spark.read.option("header", True).csv(source_path)
     standardized = clean_and_deduplicate(transactions)
     aggregate_daily_transactions(standardized).write.mode("overwrite").parquet(output_path)
     spark.stop()

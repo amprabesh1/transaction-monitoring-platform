@@ -25,18 +25,28 @@ def flag_transactions(
     records: list[dict[str, Any]], rules: RuleSettings = RuleSettings()
 ) -> list[dict[str, Any]]:
     """Return transactions requiring review; a flag is not a fraud determination."""
+    eligible = []
+    by_customer: dict[str, list[tuple[datetime, dict[str, Any]]]] = defaultdict(list)
+    for record in records:
+        if any(
+            record.get(field) in (None, "")
+            for field in ("transaction_id", "customer_id", "event_timestamp")
+        ):
+            continue
+        try:
+            event_time = _event_time(record["event_timestamp"])
+        except (TypeError, ValueError, OverflowError):
+            continue
+        eligible.append(record)
+        by_customer[str(record["customer_id"])].append((event_time, record))
+
     duplicate_ids = {
         transaction_id
         for transaction_id, count in Counter(
-            record.get("transaction_id") for record in records
+            record.get("transaction_id") for record in eligible
         ).items()
         if transaction_id is not None and count > 1
     }
-    by_customer: dict[str, list[tuple[datetime, dict[str, Any]]]] = defaultdict(list)
-    for record in records:
-        by_customer[str(record.get("customer_id", ""))].append(
-            (_event_time(record["event_timestamp"]), record)
-        )
 
     reasons_by_record: dict[int, list[str]] = defaultdict(list)
     window = timedelta(minutes=rules.window_minutes)
@@ -57,7 +67,7 @@ def flag_transactions(
                 reasons_by_record[id(record)].append("repeated_failed_payments")
 
     flagged = []
-    for record in records:
+    for record in eligible:
         reasons = reasons_by_record[id(record)]
         if record.get("transaction_id") in duplicate_ids:
             reasons.append("duplicate_transaction_id")

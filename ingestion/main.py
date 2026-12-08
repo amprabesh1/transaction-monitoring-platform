@@ -1,4 +1,4 @@
-from fastapi import FastAPI, status
+from fastapi import FastAPI, Request, status
 
 from ingestion.database import save_raw_transaction
 from ingestion.schemas import TransactionIn
@@ -16,8 +16,11 @@ def health_check() -> dict[str, str]:
 
 
 @app.post("/transactions", status_code=status.HTTP_202_ACCEPTED)
-def ingest_transaction(transaction: TransactionIn) -> dict[str, str]:
-    inserted = save_raw_transaction(transaction)
+async def ingest_transaction(
+    transaction: TransactionIn, request: Request
+) -> dict[str, str]:
+    raw_payload = (await request.body()).decode("utf-8")
+    inserted = save_raw_transaction(transaction, raw_payload)
     return {
         "transaction_id": str(transaction.transaction_id),
         "status": "accepted" if inserted else "duplicate_ignored",

@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS locations (
 CREATE TABLE IF NOT EXISTS raw_transactions (
     transaction_id UUID PRIMARY KEY,
     payload JSONB NOT NULL,
+    payload_text TEXT NOT NULL,
     ingested_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

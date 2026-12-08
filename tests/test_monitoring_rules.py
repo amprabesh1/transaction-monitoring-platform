@@ -72,3 +72,7 @@ def test_frequency_rule_flags_transactions_in_the_configured_window() -> None:
             "reasons": ["unusual_transaction_frequency"],
         }
     ]
+
+
+def test_malformed_records_are_left_to_quality_checks() -> None:
+    assert flag_transactions([{}, {"customer_id": "customer-1"}]) == []

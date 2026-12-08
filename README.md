@@ -50,11 +50,11 @@ sample-file Spark job, SQL schema, and standalone Python review-rule helper are 
 
 1. Generate deterministic sample CSV files with `python -m data.generate_synthetic_data`.
 2. Send a Pydantic-validated event to `POST /transactions`; the API rejects malformed records
-   and stores valid payloads in the raw table. Conflicting transaction IDs are acknowledged
-   without overwriting the first payload.
+   and stores valid JSON plus the original request text in the raw table. Conflicting
+   transaction IDs are acknowledged without overwriting the first payload.
 3. Run the PySpark batch job against the transaction sample CSV. It normalizes common fields,
-   filters rows missing required data or with non-positive amounts, deduplicates by transaction
-   ID, and writes daily aggregates to local Parquet.
+   rejects malformed currency, status, amount precision, and timezone-less event timestamps,
+   deduplicates by transaction ID, and writes daily aggregates to local Parquet using UTC dates.
 4. Use `monitoring.rules.flag_transactions` to identify records for review, or adapt the example
    queries in `sql/analytics.sql`.
 5. TODO: Add dimension loading, raw-table extraction, standardized PostgreSQL writes,
@@ -77,9 +77,12 @@ amount, currency, event time, payment status, and an optional failure reason.
 - Validate required identifiers, positive decimal amounts, three-letter uppercase currencies,
   timezone-aware timestamps, and known payment statuses at the API boundary.
 - Reject unknown API fields and bound amount precision and failure-reason length.
-- Keep original accepted JSON in the raw table; do not silently rewrite source payloads.
-- The Spark starter drops records without key IDs, valid timestamps, or positive numeric amounts,
-  trims/normalizes status and currency, and keeps one event per transaction ID.
+- Keep original accepted request text alongside queryable JSON in the raw table; do not silently
+  rewrite source payloads.
+- The Spark starter drops records without key IDs, timezone-aware timestamps, positive amounts
+  with at most two decimal places, valid currency codes, or known statuses. It keeps one event
+  per transaction ID, preferring the latest timestamp and using a deterministic payload
+  tiebreaker for equal timestamps.
 - The Python quality helper reports missing keys and invalid amount, currency, or status values.
 - TODO: Persist rejected-row details and quality metrics, enforce referential integrity during
   dimension joins, and add schema-evolution handling.
