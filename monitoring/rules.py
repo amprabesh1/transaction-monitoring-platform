@@ -1,12 +1,13 @@
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 
 @dataclass(frozen=True)
 class RuleSettings:
-    large_amount: float = 10_000.00
+    large_amount: Decimal = Decimal("10000.00")
     failed_payment_limit: int = 3
     transaction_frequency_limit: int = 5
     window_minutes: int = 10
@@ -61,9 +62,9 @@ def flag_transactions(
         if record.get("transaction_id") in duplicate_ids:
             reasons.append("duplicate_transaction_id")
         try:
-            if float(record.get("amount", 0)) >= rules.large_amount:
+            if Decimal(str(record.get("amount", 0))) >= Decimal(str(rules.large_amount)):
                 reasons.append("unusually_large_amount")
-        except (TypeError, ValueError):
+        except (InvalidOperation, TypeError, ValueError):
             pass
         if reasons:
             flagged.append(

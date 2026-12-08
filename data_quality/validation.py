@@ -17,7 +17,13 @@ def transaction_quality_issues(record: dict[str, Any]) -> list[str]:
         issues.append("invalid_amount")
 
     currency = record.get("currency")
-    if not isinstance(currency, str) or len(currency) != 3 or not currency.isalpha() or not currency.isupper():
+    if (
+        not isinstance(currency, str)
+        or len(currency) != 3
+        or not currency.isascii()
+        or not currency.isalpha()
+        or not currency.isupper()
+    ):
         issues.append("invalid_currency")
 
     if record.get("status") not in {"succeeded", "failed", "pending"}:

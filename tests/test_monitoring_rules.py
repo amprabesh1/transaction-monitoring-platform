@@ -45,3 +45,30 @@ def test_rules_flag_large_duplicates_and_repeated_failures_for_review() -> None:
     assert "duplicate_transaction_id" in by_id["txn-0"]
     assert "unusually_large_amount" in by_id["txn-0"]
     assert all(flag["review_required"] for flag in flags)
+
+
+def test_frequency_rule_flags_transactions_in_the_configured_window() -> None:
+    now = datetime(2025, 1, 1, tzinfo=timezone.utc)
+    events = [
+        {
+            "transaction_id": f"txn-{index}",
+            "customer_id": "customer-1",
+            "amount": "5.00",
+            "status": "succeeded",
+            "event_timestamp": now + timedelta(minutes=index),
+        }
+        for index in range(5)
+    ]
+
+    flags = flag_transactions(
+        events,
+        RuleSettings(transaction_frequency_limit=5, window_minutes=10),
+    )
+
+    assert flags == [
+        {
+            "transaction_id": "txn-4",
+            "review_required": True,
+            "reasons": ["unusual_transaction_frequency"],
+        }
+    ]
