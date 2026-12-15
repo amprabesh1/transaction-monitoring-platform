@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:16
+    env_file: .env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    env_file: .env
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  processor:
+    build: .
+    profiles: ["batch"]
+    command: ["python", "-m", "processing.run"]
+    env_file: .env
+    environment:
+      TRANSACTIONS_PATH: /app/data/samples/transactions.csv
+      AGGREGATES_PATH: /app/data/processed/daily_transactions
+    volumes:
+      - ./data:/app/data
+
+volumes:
+  postgres_data:
